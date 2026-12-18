@@ -2,7 +2,7 @@
   "openapi": "3.0.1",
   "info": {
     "title": "Bank Frick VBAN API",
-    "version": "0.11.1"
+    "version": "0.14.0"
   },
   "servers": [
     {
@@ -50,7 +50,9 @@
                 "type": "string",
                 "enum": [
                   "PREPARED",
-                  "ACTIVE"
+                  "APPROVED",
+                  "ACTIVE",
+                  "DEACTIVATED"
                 ]
               },
               "uniqueItems": true
@@ -1728,6 +1730,9 @@
               }
             }
           }
+        ],
+        "required": [
+          "Cd"
         ]
       },
       "AddressType3ChoicePrtry": {
@@ -1744,6 +1749,9 @@
               }
             }
           }
+        ],
+        "required": [
+          "Prtry"
         ]
       },
       "ApprovalDto": {
@@ -2018,21 +2026,20 @@
       },
       "CreateLegalEntityPartyDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CreatePartyDto"
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
           },
-          {
-            "type": "object",
-            "properties": {
-              "companyName": {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              }
-            }
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "companyName",
           "type"
@@ -2148,32 +2155,31 @@
       },
       "CreateNaturalPersonPartyDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CreatePartyDto"
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
           },
-          {
-            "type": "object",
-            "properties": {
-              "firstName": {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              },
-              "lastName": {
-                "type": "string",
-                "maxLength": 255,
-                "minLength": 1
-              },
-              "middleNames": {
-                "type": "string",
-                "description": "Middle name(s) of the individual, separated by spaces; required if available",
-                "maxLength": 255,
-                "minLength": 1
-              }
-            }
+          "lastName": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "middleNames": {
+            "type": "string",
+            "description": "Middle name(s) of the individual, separated by spaces; required if available",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "firstName",
           "lastName",
@@ -2200,11 +2206,7 @@
         ],
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "NATURAL_PERSON",
-              "LEGAL_ENTITY"
-            ]
+            "type": "string"
           }
         },
         "required": [
@@ -2319,42 +2321,8 @@
           }
         ],
         "properties": {
-          "activationApprovals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ApprovalDto"
-            }
-          },
-          "address": {
-            "$ref": "#/components/schemas/PostalAddress27"
-          },
-          "customerNumber": {
-            "type": "string",
-            "description": "The Bank Frick customer owning the record"
-          },
-          "externalReference": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "matchingName": {
-            "type": "string",
-            "description": "Name used for Verification of Payee"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "PREPARED",
-              "ACTIVE"
-            ]
-          },
           "type": {
-            "type": "string",
-            "enum": [
-              "NATURAL_PERSON",
-              "LEGAL_ENTITY"
-            ]
+            "type": "string"
           }
         },
         "required": [
@@ -2363,6 +2331,7 @@
           "customerNumber",
           "id",
           "matchingName",
+          "screeningStatus",
           "state",
           "type"
         ]
@@ -2441,96 +2410,139 @@
             "maxLength": 35,
             "minLength": 1
           }
-        }
+        },
+        "required": [
+          "Id",
+          "Issr"
+        ]
       },
       "LegalEntityEndCustomerDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/EndCustomerDto"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "commercialRegisterEntry": {
-                "$ref": "#/components/schemas/CommercialRegisterEntryDto"
-              },
-              "companyName": {
-                "type": "string"
-              },
-              "createdAt": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Timestamp in ISO 8601 format",
-                "example": "2021-10-24T13:24:13.541Z"
-              },
-              "createdBy": {
-                "type": "string"
-              },
-              "incorporationCountry": {
-                "type": "string",
-                "description": "Country in which the business was incorporated, if different from the registered address, as ISO 3166-1 alpha-2 country code"
-              },
-              "incorporationDate": {
-                "type": "string",
-                "format": "date"
-              },
-              "lastModifiedAt": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Timestamp in ISO 8601 format",
-                "example": "2021-10-24T13:24:13.541Z"
-              },
-              "lastModifiedBy": {
-                "type": "string"
-              },
-              "legalEntityIdentifier": {
-                "type": "string",
-                "description": "Legal Entity Identifier (LEI) or any available equivalent official identifier"
-              },
-              "legalForm": {
-                "type": "string"
-              },
-              "legalRepresentatives": {
-                "type": "array",
-                "description": "The legal representatives (management body), each a natural person or a legal entity",
-                "items": {
-                  "$ref": "#/components/schemas/PartyDto"
-                }
-              },
-              "nomineeDirectors": {
-                "type": "array",
-                "description": "Individuals or entities acting as nominee directors; empty when none were named",
-                "items": {
-                  "$ref": "#/components/schemas/PartyDto"
-                }
-              },
-              "nomineeShareholders": {
-                "type": "array",
-                "description": "Individuals or entities acting as nominee shareholders; empty when none were named",
-                "items": {
-                  "$ref": "#/components/schemas/PartyDto"
-                }
-              },
-              "principalPlaceOfBusiness": {
-                "type": "string",
-                "description": "Primary location where the entity conducts its business activities, if different from the registered address"
-              },
-              "registrationNumber": {
-                "type": "string",
-                "description": "Official number assigned to the entity by the relevant register"
-              },
-              "taxIdentificationNumber": {
-                "type": "string",
-                "description": "Tax identification number assigned to the legal entity"
-              },
-              "tradeName": {
-                "type": "string",
-                "description": "Name under which the legal entity conducts business, if different from the company name"
-              }
+        "properties": {
+          "activationApprovals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalDto"
             }
+          },
+          "address": {
+            "$ref": "#/components/schemas/PostalAddress27"
+          },
+          "commercialRegisterEntry": {
+            "$ref": "#/components/schemas/CommercialRegisterEntryDto"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp in ISO 8601 format",
+            "example": "2021-10-24T13:24:13.541Z"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "customerNumber": {
+            "type": "string",
+            "description": "The Bank Frick customer owning the record"
+          },
+          "externalReference": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "incorporationCountry": {
+            "type": "string",
+            "description": "Country in which the business was incorporated, if different from the registered address, as ISO 3166-1 alpha-2 country code"
+          },
+          "incorporationDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastModifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp in ISO 8601 format",
+            "example": "2021-10-24T13:24:13.541Z"
+          },
+          "lastModifiedBy": {
+            "type": "string"
+          },
+          "legalEntityIdentifier": {
+            "type": "string",
+            "description": "Legal Entity Identifier (LEI) or any available equivalent official identifier"
+          },
+          "legalForm": {
+            "type": "string"
+          },
+          "legalRepresentatives": {
+            "type": "array",
+            "description": "The legal representatives (management body), each a natural person or a legal entity",
+            "items": {
+              "$ref": "#/components/schemas/PartyDto"
+            }
+          },
+          "matchingName": {
+            "type": "string",
+            "description": "Name used for Verification of Payee"
+          },
+          "nomineeDirectors": {
+            "type": "array",
+            "description": "Individuals or entities acting as nominee directors; empty when none were named",
+            "items": {
+              "$ref": "#/components/schemas/PartyDto"
+            }
+          },
+          "nomineeShareholders": {
+            "type": "array",
+            "description": "Individuals or entities acting as nominee shareholders; empty when none were named",
+            "items": {
+              "$ref": "#/components/schemas/PartyDto"
+            }
+          },
+          "principalPlaceOfBusiness": {
+            "type": "string",
+            "description": "Primary location where the entity conducts its business activities, if different from the registered address"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "description": "Official number assigned to the entity by the relevant register"
+          },
+          "screeningStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "SUSPENDED"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PREPARED",
+              "APPROVED",
+              "ACTIVE",
+              "DEACTIVATED"
+            ]
+          },
+          "taxIdentificationNumber": {
+            "type": "string",
+            "description": "Tax identification number assigned to the legal entity"
+          },
+          "tradeName": {
+            "type": "string",
+            "description": "Name under which the legal entity conducts business, if different from the company name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "activationApprovals",
           "address",
@@ -2547,25 +2559,25 @@
           "matchingName",
           "nomineeDirectors",
           "nomineeShareholders",
+          "screeningStatus",
           "state",
           "type"
         ]
       },
       "LegalEntityPartyDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PartyDto"
+        "properties": {
+          "companyName": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "properties": {
-              "companyName": {
-                "type": "string"
-              }
-            }
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "companyName",
           "type"
@@ -2747,72 +2759,111 @@
       },
       "NaturalPersonEndCustomerDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/EndCustomerDto"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "countryOfBirth": {
-                "type": "string",
-                "description": "Country where the individual was born, as ISO 3166-1 alpha-2 country code"
-              },
-              "createdAt": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Timestamp in ISO 8601 format",
-                "example": "2021-10-24T13:24:13.541Z"
-              },
-              "createdBy": {
-                "type": "string"
-              },
-              "dateOfBirth": {
-                "type": "string",
-                "format": "date"
-              },
-              "firstName": {
-                "type": "string"
-              },
-              "lastModifiedAt": {
-                "type": "string",
-                "format": "date-time",
-                "description": "Timestamp in ISO 8601 format",
-                "example": "2021-10-24T13:24:13.541Z"
-              },
-              "lastModifiedBy": {
-                "type": "string"
-              },
-              "lastName": {
-                "type": "string"
-              },
-              "middleNames": {
-                "type": "string",
-                "description": "Middle name(s) of the individual, separated by spaces"
-              },
-              "nationalities": {
-                "type": "array",
-                "description": "All nationalities of the individual, as ISO 3166-1 alpha-2 country codes",
-                "items": {
-                  "type": "string",
-                  "description": "All nationalities of the individual, as ISO 3166-1 alpha-2 country codes"
-                }
-              },
-              "placeOfBirth": {
-                "type": "string",
-                "description": "City, town, municipality, county, or other available information specifying the individual\u0027s place of birth"
-              },
-              "preferredName": {
-                "type": "string",
-                "description": "Preferred or commonly used name or alias"
-              },
-              "taxIdentificationNumber": {
-                "type": "string",
-                "description": "Tax identification number assigned to the individual"
-              }
+        "properties": {
+          "activationApprovals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalDto"
             }
+          },
+          "address": {
+            "$ref": "#/components/schemas/PostalAddress27"
+          },
+          "countryOfBirth": {
+            "type": "string",
+            "description": "Country where the individual was born, as ISO 3166-1 alpha-2 country code"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp in ISO 8601 format",
+            "example": "2021-10-24T13:24:13.541Z"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "customerNumber": {
+            "type": "string",
+            "description": "The Bank Frick customer owning the record"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "externalReference": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastModifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp in ISO 8601 format",
+            "example": "2021-10-24T13:24:13.541Z"
+          },
+          "lastModifiedBy": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "matchingName": {
+            "type": "string",
+            "description": "Name used for Verification of Payee"
+          },
+          "middleNames": {
+            "type": "string",
+            "description": "Middle name(s) of the individual, separated by spaces"
+          },
+          "nationalities": {
+            "type": "array",
+            "description": "All nationalities of the individual, as ISO 3166-1 alpha-2 country codes",
+            "items": {
+              "type": "string",
+              "description": "All nationalities of the individual, as ISO 3166-1 alpha-2 country codes"
+            }
+          },
+          "placeOfBirth": {
+            "type": "string",
+            "description": "City, town, municipality, county, or other available information specifying the individual\u0027s place of birth"
+          },
+          "preferredName": {
+            "type": "string",
+            "description": "Preferred or commonly used name or alias"
+          },
+          "screeningStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "SUSPENDED"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PREPARED",
+              "APPROVED",
+              "ACTIVE",
+              "DEACTIVATED"
+            ]
+          },
+          "taxIdentificationNumber": {
+            "type": "string",
+            "description": "Tax identification number assigned to the individual"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "activationApprovals",
           "address",
@@ -2828,32 +2879,32 @@
           "lastName",
           "matchingName",
           "nationalities",
+          "screeningStatus",
           "state",
           "type"
         ]
       },
       "NaturalPersonPartyDto": {
         "type": "object",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PartyDto"
+        "properties": {
+          "firstName": {
+            "type": "string"
           },
-          {
-            "type": "object",
-            "properties": {
-              "firstName": {
-                "type": "string"
-              },
-              "lastName": {
-                "type": "string"
-              },
-              "middleNames": {
-                "type": "string",
-                "description": "Middle name(s) of the individual, separated by spaces"
-              }
-            }
+          "lastName": {
+            "type": "string"
+          },
+          "middleNames": {
+            "type": "string",
+            "description": "Middle name(s) of the individual, separated by spaces"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "NATURAL_PERSON",
+              "LEGAL_ENTITY"
+            ]
           }
-        ],
+        },
         "required": [
           "firstName",
           "lastName",
@@ -2906,11 +2957,7 @@
         ],
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "NATURAL_PERSON",
-              "LEGAL_ENTITY"
-            ]
+            "type": "string"
           }
         },
         "required": [
@@ -2923,7 +2970,9 @@
           "AdrLine": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 70,
+              "minLength": 1
             },
             "maxItems": 7,
             "minItems": 0

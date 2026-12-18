@@ -44,10 +44,11 @@ way to reference the record in write requests. In addition, you may store your o
 
 An end customer is created in state `PREPARED` and becomes `APPROVED` once your signing rules are satisfied.
 This automatically triggers a screening process in the background.
-Successful clearance transitions the end customer to the `ACTIVE` state.
+Successful clearance transitions the end customer to the `ACTIVE` state with a `screeningStatus` of `VERIFIED`.
 Only an `ACTIVE` end customer can be linked to a Named VBAN.
-As result of the initial screening, or a later re-screening, the end customer may become `DEACTIVATED` for good, see
-[Periodic screening](#named-virtual-ibans-lifecycle-periodic-screening-and-automatic-deactivation).
+As result of the initial screening, or a later re-screening, the end customer's `screeningStatus` may change to `SUSPENDED`.
+In this case, the end customer becomes `DEACTIVATED` for good, see
+[Periodic screening and automatic deactivation](#named-virtual-ibans-lifecycle-periodic-screening-and-automatic-deactivation).
 
 ### Named VBAN
 
@@ -90,9 +91,9 @@ separately via `GET /end-customers` or `GET /end-customers/{endCustomerId}`.
    State `PREPARED`, `id` returned.
 2. **Approve the end customer** — `PUT /end-customers/approvals`, once per required signature. State becomes
    `APPROVED` and the screening process is initiated.
-3. **Wait for activation** — after successful clearance, state becomes `ACTIVE`.
+3. **Wait for activation** — upon successful clearance, `screeningStatus` changes to `VERIFIED`, and state becomes `ACTIVE`.
    This may take a while, especially if manual review is required.
-   If the screening is declined, it becomes `DEACTIVATED` instead.
+   If the screening is declined, `screeningStatus` changes to `SUSPENDED`, and state becomes `DEACTIVATED` instead.
 4. **Create the Named VBAN** — `POST /named-virtual-ibans` with the reference account and the end customer id.
    State `PREPARED`, the VBAN is returned.
 5. **Approve the Named VBAN** — `PUT /named-virtual-ibans/activations/approvals` with `vban` and `endCustomerId`,
@@ -185,6 +186,7 @@ algorithm: ...
       } ],
       "nomineeDirectors" : [ ],
       "state" : "DEACTIVATED",
+      "screeningStatus" : "SUSPENDED",
       "activationApprovals" : [
         {
           "contactNumber" : 6789,
@@ -390,6 +392,7 @@ algorithm: ...
   "nationalities" : [ "AT", "LI" ],
   "taxIdentificationNumber" : "1234567890",
   "state" : "PREPARED",
+  "screeningStatus" : "PENDING",
   "activationApprovals" : [ ],
   "createdBy" : "Contact 6789",
   "createdAt" : "2026-08-27T09:14:22.531Z",
@@ -549,6 +552,7 @@ algorithm: ...
   } ],
   "nomineeDirectors" : [ ],
   "state" : "PREPARED",
+  "screeningStatus" : "PENDING",
   "activationApprovals" : [ ],
   "createdBy" : "Contact 6789",
   "createdAt" : "2026-08-27T09:16:05.774Z",
@@ -624,6 +628,7 @@ algorithm: ...
   "nationalities" : [ "AT", "LI" ],
   "taxIdentificationNumber" : "1234567890",
   "state" : "APPROVED",
+  "screeningStatus" : "PENDING",
   "activationApprovals" : [
     {
       "contactNumber" : 6789,
@@ -697,6 +702,7 @@ algorithm: ...
       "nationalities" : [ "AT", "LI" ],
       "taxIdentificationNumber" : "1234567890",
       "state" : "ACTIVE",
+      "screeningStatus" : "VERIFIED",
       "activationApprovals" : [
         {
           "contactNumber" : 6789,
@@ -798,6 +804,7 @@ algorithm: ...
     "nationalities" : [ "AT", "LI" ],
     "taxIdentificationNumber" : "1234567890",
     "state" : "ACTIVE",
+    "screeningStatus" : "VERIFIED",
     "activationApprovals" : [
       {
         "contactNumber" : 6789,
@@ -897,6 +904,7 @@ algorithm: ...
     "nationalities" : [ "AT", "LI" ],
     "taxIdentificationNumber" : "1234567890",
     "state" : "ACTIVE",
+    "screeningStatus" : "VERIFIED",
     "activationApprovals" : [
       {
         "contactNumber" : 6789,
@@ -1078,6 +1086,7 @@ algorithm: ...
     "nationalities" : [ "AT", "LI" ],
     "taxIdentificationNumber" : "1234567890",
     "state" : "ACTIVE",
+    "screeningStatus" : "VERIFIED",
     "activationApprovals" : [
       {
         "contactNumber" : 6789,
