@@ -42,8 +42,12 @@ An end customer is addressed by the `id` that Bank Frick issues on creation. The
 way to reference the record in write requests. In addition, you may store your own identifier in the optional
 `externalReference` field; it is stored verbatim, returned on every read.
 
-An end customer is created in state `PREPARED` and becomes `ACTIVE` once your signing rules are satisfied. Only an
-`ACTIVE` end customer can be linked to a Named VBAN.
+An end customer is created in state `PREPARED` and becomes `APPROVED` once your signing rules are satisfied.
+This automatically triggers a screening process in the background.
+Successful clearance transitions the end customer to the `ACTIVE` state.
+Only an `ACTIVE` end customer can be linked to a Named VBAN.
+As result of the initial screening, or a later re-screening, the end customer may become `DEACTIVATED` for good, see
+[Periodic screening](#named-virtual-ibans-lifecycle-periodic-screening-and-automatic-deactivation).
 
 ### Named VBAN
 
@@ -58,6 +62,7 @@ The Bank Frick customer number of a Named VBAN is derived from the reference acc
 end customer's own customer number. A Named VBAN and its end customer must belong to the same Bank Frick customer.
 
 States are the same as for VBANs: `PREPARED` → `ACTIVE` → `DEACTIVATION_REQUESTED` → `DEACTIVATED`.
+In addition, a Named VBAN is deactivated together with its end customer, whatever state it is in.
 
 ### Every modification requires both the VBAN and the end customer as input
 
@@ -79,18 +84,130 @@ separately via `GET /end-customers` or `GET /end-customers/{endCustomerId}`.
 
 ## Lifecycle
 
+### Initial creation of end customer and linked Named VBAN
+
 1. **Create the end customer** — `POST /end-customers/natural-persons` or `POST /end-customers/legal-entities`.
    State `PREPARED`, `id` returned.
 2. **Approve the end customer** — `PUT /end-customers/approvals`, once per required signature. State becomes
-   `ACTIVE`.
-3. **Create the Named VBAN** — `POST /named-virtual-ibans` with the reference account and the end customer id.
+   `APPROVED` and the screening process is initiated.
+3. **Wait for activation** — after successful clearance, state becomes `ACTIVE`.
+   This may take a while, especially if manual review is required.
+   If the screening is declined, it becomes `DEACTIVATED` instead.
+4. **Create the Named VBAN** — `POST /named-virtual-ibans` with the reference account and the end customer id.
    State `PREPARED`, the VBAN is returned.
-4. **Approve the Named VBAN** — `PUT /named-virtual-ibans/activations/approvals` with `vban` and `endCustomerId`,
+5. **Approve the Named VBAN** — `PUT /named-virtual-ibans/activations/approvals` with `vban` and `endCustomerId`,
    once per required signature. State becomes `ACTIVE` and the VBAN accepts incoming payments.
-5. **Deactivate when no longer needed** — `PUT /named-virtual-ibans/deactivations`, followed by
+6. **Deactivate when no longer needed** — `PUT /named-virtual-ibans/deactivations`, followed by
    `PUT /named-virtual-ibans/deactivations/approvals` where the signing rule requires it.
 
-An end customer whose Named VBANs are all deactivated simply remains available and can be reused.
+An end customer whose Named VBANs are all deactivated is not automatically deactivated.
+Unless otherwise deactivated, it simply remains available and can be reused for new Named VBANs.
+
+### Periodic screening and automatic deactivation
+
+On an ongoing basis, all active end customers are re-screened.
+In case of a confirmed hit, the following steps are performed:
+
+1. End customer is deactivated.
+2. All linked Named VBANs are deactivated.
+
+As soon as a Named VBAN or its linked end customer has state `DEACTIVATED`, incoming payments will be rejected.
+New Named VBANs can no longer be created for a deactivated end customer.
+
+Deactivations are final. Neither Named VBANs nor end customers can be reactivated.
+
+Hint: To periodically check for deactivated end customers or deactivated Named VBANs, filter `GET /end-customers` by `state=DEACTIVATED` and `lastModifiedAfter`, see example.
+
+> Request — end customers deactivated since the last check
+
+```shell--test
+GET https://api-test.bankfrick.li/vban/end-customers?state=DEACTIVATED&lastModifiedAfter=2026-11-01T00:00:00Z
+Accept: application/json
+Authorization: ...
+```
+
+```shell--production
+GET https://api.bankfrick.li/vban/end-customers?state=DEACTIVATED&lastModifiedAfter=2026-11-01T00:00:00Z
+Accept: application/json
+Authorization: ...
+```
+
+> Response — end customers deactivated since the last check
+
+```shell
+HTTP/1.1 200 OK
+Content-Type: application/json
+Signature: ...
+algorithm: ...
+
+
+{
+  "endCustomers" : [
+    {
+      "id" : "0198f3c2-6b71-7c42-8ade-91b2c3d4e5f6",
+      "type" : "LEGAL_ENTITY",
+      "customerNumber" : "1234567",
+      "externalReference" : "customer-5678efg",
+      "matchingName" : "Muster Trading AG",
+      "companyName" : "Muster Trading AG",
+      "legalForm" : "Aktiengesellschaft",
+      "tradeName" : "Muster Trading",
+      "address" : {
+        "StrtNm" : "Landstrasse",
+        "BldgNb" : "14",
+        "PstCd" : "9490",
+        "TwnNm" : "Vaduz",
+        "Ctry" : "LI"
+      },
+      "incorporationDate" : "2011-06-14",
+      "principalPlaceOfBusiness" : "Vaduz, Liechtenstein",
+      "incorporationCountry" : "LI",
+      "commercialRegisterEntry" : {
+        "place" : "Vaduz",
+        "date" : "2011-06-20"
+      },
+      "registrationNumber" : "FL-0002.345.678-9",
+      "taxIdentificationNumber" : "0987654321",
+      "legalEntityIdentifier" : "529900MUSTER00000012",
+      "legalRepresentatives" : [ {
+        "type" : "NATURAL_PERSON",
+        "firstName" : "Andrea",
+        "middleNames" : "Sofia",
+        "lastName" : "Beispiel"
+      }, {
+        "type" : "NATURAL_PERSON",
+        "firstName" : "Jonas",
+        "lastName" : "Muster"
+      } ],
+      "nomineeShareholders" : [ {
+        "type" : "LEGAL_ENTITY",
+        "companyName" : "Beispiel Treuhand AG"
+      } ],
+      "nomineeDirectors" : [ ],
+      "state" : "DEACTIVATED",
+      "activationApprovals" : [
+        {
+          "contactNumber" : 6789,
+          "signatureType" : "INDIVIDUAL",
+          "signatureGroup" : 1,
+          "createdBy" : "Contact 6789",
+          "createdAt" : "2026-08-27T09:22:10.336Z"
+        }
+      ],
+      "createdBy" : "Contact 6789",
+      "createdAt" : "2026-08-27T09:16:05.774Z",
+      "lastModifiedBy" : "Service",
+      "lastModifiedAt" : "2026-11-03T14:05:19.384Z"
+    }
+  ],
+  "pagination" : {
+    "pageIndex" : 0,
+    "pageSize" : 100,
+    "totalCount" : 1,
+    "hasMore" : false
+  }
+}
+```
 
 ## End customer data set
 
@@ -442,7 +559,7 @@ algorithm: ...
 
 ## Approve an end customer
 
-An end customer must be approved before a Named VBAN can be linked to it.
+An end customer must be approved and cleared by screening before a Named VBAN can be linked to it.
 Repeat the call using suitable contacts until the signing rule is satisfied.
 
 > Request
@@ -506,7 +623,7 @@ algorithm: ...
   },
   "nationalities" : [ "AT", "LI" ],
   "taxIdentificationNumber" : "1234567890",
-  "state" : "ACTIVE",
+  "state" : "APPROVED",
   "activationApprovals" : [
     {
       "contactNumber" : 6789,
@@ -591,8 +708,8 @@ algorithm: ...
       ],
       "createdBy" : "Contact 6789",
       "createdAt" : "2026-08-27T09:14:22.531Z",
-      "lastModifiedBy" : "Contact 6789",
-      "lastModifiedAt" : "2026-08-27T09:20:41.108Z"
+      "lastModifiedBy" : "Service",
+      "lastModifiedAt" : "2026-08-27T09:20:44.207Z"
     }
   ],
   "pagination" : {
@@ -692,8 +809,8 @@ algorithm: ...
     ],
     "createdBy" : "Contact 6789",
     "createdAt" : "2026-08-27T09:14:22.531Z",
-    "lastModifiedBy" : "Contact 6789",
-    "lastModifiedAt" : "2026-08-27T09:20:41.108Z"
+    "lastModifiedBy" : "Service",
+    "lastModifiedAt" : "2026-08-27T09:20:44.207Z"
   },
   "activationApprovals" : [ ],
   "deactivationApprovals" : [ ],
@@ -708,6 +825,7 @@ algorithm: ...
 
 Approving the activation is also what confirms the link between the VBAN and its end customer, so both
 identifiers are required. A mismatch is rejected and **no** approval is recorded.
+The same applies once the end customer is no longer `ACTIVE`.
 
 > Request
 
@@ -790,8 +908,8 @@ algorithm: ...
     ],
     "createdBy" : "Contact 6789",
     "createdAt" : "2026-08-27T09:14:22.531Z",
-    "lastModifiedBy" : "Contact 6789",
-    "lastModifiedAt" : "2026-08-27T09:20:41.108Z"
+    "lastModifiedBy" : "Service",
+    "lastModifiedAt" : "2026-08-27T09:20:44.207Z"
   },
   "activationApprovals" : [
     {
@@ -971,8 +1089,8 @@ algorithm: ...
     ],
     "createdBy" : "Contact 6789",
     "createdAt" : "2026-08-27T09:14:22.531Z",
-    "lastModifiedBy" : "Contact 6789",
-    "lastModifiedAt" : "2026-08-27T09:20:41.108Z"
+    "lastModifiedBy" : "Service",
+    "lastModifiedAt" : "2026-08-27T09:20:44.207Z"
   },
   "activationApprovals" : [
     {
@@ -999,6 +1117,7 @@ approves it, both with `vban` and `endCustomerId`.
 
 Until the signing rule is satisfied, the upgrade stays `PENDING` and the VBAN keeps working exactly as
 before: it is still served by the VBAN endpoints, which report the request under `pendingUpgrade`.
+The end customer must be `ACTIVE` both when the upgrade is requested and when it is approved.
 
 > Request
 
@@ -1133,13 +1252,13 @@ algorithm: ...
 
 Errors use the same `{ "reason": ..., "status": ... }` body as the VBAN endpoints.
 
-| code | condition                                                                                                                                                                                                                                                             |
-|------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 400  | Validation error, can have multiple reasons like a missing, unknown or invalid field, a missing or invalid request signature, a mismatch between `vban` and `endCustomerId`, an end customer that is not yet `ACTIVE`, or a VBAN of the wrong type for this endpoint. |
-| 401  | Missing or invalid JWT.                                                                                                                                                                                                                                               |
-| 403  | The request was refused before it reached the service, e.g. due to IP restrictions of the API Key.                                                                                                                                                                    |
-| 404  | Record does not exist, or the caller has no permission to access it.                                                                                                                                                                                                  |
-| 409  | The record was modified concurrently. Please retry the request.                                                                                                                                                                                                       |
+| code | condition                                                                                                                                                                                                                                                         |
+|------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 400  | Validation error, can have multiple reasons like a missing, unknown or invalid field, a missing or invalid request signature, a mismatch between `vban` and `endCustomerId`, an end customer that is not `ACTIVE`, or a VBAN of the wrong type for this endpoint. |
+| 401  | Missing or invalid JWT.                                                                                                                                                                                                                                           |
+| 403  | The request was refused before it reached the service, e.g. due to IP restrictions of the API Key.                                                                                                                                                                |
+| 404  | Record does not exist, or the caller has no permission to access it.                                                                                                                                                                                              |
+| 409  | The record was modified concurrently. Please retry the request.                                                                                                                                                                                                   |
 
 For your own protection, unauthorised requests that address a record of another Bank Frick customer answer as if the
 record did not exist, and it is never disclosed which customer it belongs to.
