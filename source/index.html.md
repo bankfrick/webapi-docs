@@ -55,11 +55,11 @@ We have examples for the sandbox as well as for the production environment. You 
 
 # Getting Started
 
-In order to use the online banking WebAPI, the client requires having an active account which allows him to access one or multiple customers depending on the user privileges and contact to customer assignments. The user account is identified by a contact number which also enables him to login into the online banking client gui. In general, the privileges to access accounts and create payment orders are the same for the gui and the WebAPI.
+In order to use the online banking WebAPI, the client requires having an active account which allows him to access one or multiple customers depending on the user privileges and contact to customer assignments. The user account is identified by a contact number which also enables him to login into the online banking. In general, the privileges to access accounts and create payment orders are the same for the online banking and the WebAPI.
 
-The client user must create an API-Key (Personal Access Token) which will later be used to identify a client application which uses the WebAPI. The API-Key can be created within the gui using the Manage API-Keys Dialog. The client user can define permissions that refer exclusively to the API-Key and set an expiration date. With the API-Key the client application will authenticate on the WebAPI interface.
+The client user must create an API-Key (Personal Access Token) which will later be used to identify a client application which uses the WebAPI. The API-Key can be created in the online banking under **Hub > API-Keys**. The client user can define permissions that refer exclusively to the API-Key and set an expiration date. With the API-Key the client application will authenticate on the WebAPI interface.
 
-The client application logs in by sending his API-Key and current password. The API-Key must be created in beforehand by the client user via the online banking gui (requires TAN).
+The client application logs in by sending his API-Key and current password. The API-Key must be created in beforehand by the client user in the online banking (requires TAN).
 
 The server verifies the key, it retrieves the client information, generates a JWT (JSON Web Token) containing user details and permissions that will be used to access the services, and the server also sets the expiration on the JWT. The expiration date of the JWT can be before the expiration date of the API-Key, but can never exceed it. At default it is unlimited.
 
@@ -73,12 +73,15 @@ If you subsequently have an active Bank Frick account, you can start webAPI with
 
 Currently 3 environments are available
 
-  * Production: <a href="https://olb.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olb.bankfrick.li</a>
-  * Test: <a href="https://olbtest.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olbtest.bankfrick.li</a>
-  * Sandbox: <a href="https://olbsandbox.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olbsandbox.bankfrick.li</a> (*Note: The data in the sandbox environment is anonymized.*)
+  * Production: <a href="https://onlinebanking.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebanking.bankfrick.li</a>
+  * Test: <a href="https://onlinebankingtest.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebankingtest.bankfrick.li</a>
+  * Sandbox: <a href="https://onlinebankingsandbox.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebankingsandbox.bankfrick.li</a> (*Note: The data in the sandbox environment is anonymized.*)
 
-The API is available under the following path:<br>
-BaseURL = \<Environment URL\>/webapi/
+The API is available under the following base URLs:
+
+  * Production: `https://olb.bankfrick.li/webapi/v2`
+  * Test: `https://olbtest.bankfrick.li/webapi/v2`
+  * Sandbox: `https://olbsandbox.bankfrick.li/webapi/v2`
 
 Schemes: https
 
@@ -100,9 +103,9 @@ Message payloads must be signed by the sender of the message and be verified by 
 
 **Note:** The server accepts only RSA signatures with PKCS#1 v1.5 Padding. Other padding schemes, such as RSA-PSS, are not supported.
 
-### SSH-Key-Management
+### RSA-Key-Management
 
-The public key of the client must be uploaded to the server using the online banking gui manage ssh key dialog and assigned to an access token. The user must give a unique title respectively a name to the public key. The public key itself can be copied into the input field and added with the "Add SSH-Key" button. The following formats for the public key are accepted:
+The public key of the client must be uploaded in the online banking under **Hub > API-Keys** and assigned to an API-Key. Click "Add RSA-Key", give the public key a unique name, paste the public key into the field "Public Key" and click "Add Key". All uploaded keys are listed under "Your RSA-Keys". The following formats for the public key are accepted:
 
   * X.509 SubjectPublicKeyInfo (PEM header: BEGIN PUBLIC KEY)
 
@@ -134,16 +137,20 @@ Or via Java:
 
 ## Manage API Keys
 
-Now, you are able to generate a personal API-Key for an application which uses the webAPI. The API-Key replaces the user contact number for requesting a JWT from the authorization server, however for each further request it is still required that the user account is still active and accessible. If the you lock the account e.g. via the “Lock Password” function or by entering false passwords at the login, all client JWTs will lose access privileges temporarily until the user is unlocked again from an advisor in the backend.
+Now, you are able to generate a personal API-Key for an application which uses the webAPI in the online banking under **Hub > API-Keys**. The API-Key replaces the user contact number for requesting a JWT from the authorization server, however for each further request it is still required that the user account is still active and accessible. If the you lock the account e.g. via the “Lock Password” function or by entering false passwords at the login, all client JWTs will lose access privileges temporarily until the user is unlocked again from an advisor in the backend.
 
-An API-Key is a personalized access token which will be generated once by the server using the settings provided by the contact. The settings describe the name, expire date and scope of the access token. Also a client public key must be defined which will be used by the server to validate the signature of the messages send by the client.
+An API-Key is a personalized access token which will be generated once by the server using the settings provided by the contact. The settings describe the name, the RSA-Key, the endpoints (all or custom), the expiration date and the IP whitelist of the access token. The RSA-Key is the client public key which will be used by the server to validate the signature of the messages send by the client. Leave the expiration date empty for an unlimited API-Key. Click "Create API-Key" to generate the key.
 
 A generated access token will be displayed after a successful entered TAN challenge for a limited amount of time. After that, the token cannot be accessed again. You are responsible to save and handle the access key securely. 
-Additionally, you can limit the access to the WebAPI of your account to a specific IP address or subnet. For that, the firewall must be configured accordingly so that your IP address is passed to the application server (transparent proxy) in the “X-FORWARDED-FOR” or any other suitable request header field.
+Additionally, you can limit the access to the WebAPI of your account to specific IP addresses or subnets with the IP whitelist (one entry per line). For that, the firewall must be configured accordingly so that your IP address is passed to the application server (transparent proxy) in the “X-FORWARDED-FOR” or any other suitable request header field.
 
-![Upload API Keys](/images/documentation/bank-frick-webapi-upload-ssh-keys.png "Upload API Keys")
+The page also shows your existing API-Keys and RSA-Keys. Under "Server Public Key" you can download the public key of the server to verify the signature of the responses.
 
-![Manage API Keys](/images/documentation/bank-frick-webapi-manage-api-keys.png "Manage API Keys")
+![Create API-Key](/images/documentation/bank-frick-webapi-api-keys-create.jpg "Create API-Key")
+
+![Add RSA-Key](/images/documentation/bank-frick-webapi-api-keys-add-rsa-key.jpg "Add RSA-Key")
+
+![API-Keys, RSA-Keys and server public key](/images/documentation/bank-frick-webapi-api-keys-overview.jpg "API-Keys, RSA-Keys and server public key")
 
 ## Webhooks for Instant Transactions
 
@@ -158,19 +165,19 @@ For other types of transactions, please use the ["classic" webhooks](#getting-st
 
 ## Webhooks Classic
 
-This dialog shows an overview of all created and active notification rules. You are able to define notification rules to be informed when a criteria matches, e.g. a charge or credit entry on an account or an executed payment order. New rules can be created, edited or deleted at any time. 
+Notification rules are managed in the online banking under **Hub > Notifications**. This page shows an overview of all created and active notification rules. You are able to define notification rules to be informed when a criteria matches, e.g. a charge or credit entry on an account or an executed payment order. New rules can be created with "Create Notification", and edited or deleted at any time. 
 
 You are able to create or edit a notification rule which triggers on the defined event and notifies the user. You can define a rule for a specific customer or account or in a general case for all accounts. 
-The notification rule condition is checked by the server in regular intervals and if a rule is fulfilled you are notified once via the selected method until the condition is reset and met again.
+The notification rule condition is checked by the server in regular intervals and if a rule is fulfilled you are notified once via the selected method until the condition is reset and met again. To receive webhooks, select "via WebHook" under "Notification takes place".
 
 WebHooks allows the user to develop push notifications. These push notifications are simply an HTTP POST that is triggered by the defined action. The notification does contain information about the triggered notification rule but no further critical data. Also a signature of the body is added which can be verified by the server public key. 
 The server will send a JSON message containing the relevant information about the rule.
 
 If the message cannot be delivered, e.g. because the client server is not responding, the event will be discarded and not be send again until the notification condition is triggered again. The request is asynchronous meaning the server does not wait for a client response.
 
-![WebHooks](/images/documentation/bank-frick-webapi-webhooks.png "WebHooks")
+![Notifications](/images/documentation/bank-frick-webapi-notifications.jpg "Notifications")
 
-![WebHooks Details](/images/documentation/bank-frick-webapi-webhooks-details.png "WebHooks Details")
+![Add notification rule](/images/documentation/bank-frick-webapi-notifications-add-rule.jpg "Add notification rule")
 
 **Example: rule created or changed**
 
