@@ -200,9 +200,61 @@ algorithm: ...
 }
 ```
 
+> Response for a SWIFT payment (GET /v2/transactions/{orderId})
+
+```shell
+HTTP/1.1 200 OK
+Content-Type: application/json
+Signature: ...
+algorithm: ...
+
+
+{
+  "moreResults" : false,
+  "resultSetSize" : 1,
+  "transactions" : [
+    {
+      "orderId" : 123456,
+      "customId" : "4711",
+      "transactionNr" : "3307350",
+      "serviceType" : "SWIFT",
+      "transactionCode" : "157 - USD Vergütung - Express",
+      "state" : "BOOKED",
+      "amount" : -1000.00,
+      "totalAmount" : -1000.00,
+      "currency" : "USD",
+      "valuta" : "2026-07-13",
+      "bookingDate" : "2026-07-10",
+      "express" : true,
+      "reference" : "Some Individual Text",
+      "direction" : "outgoing",
+      "swiftGpiE2eId" : "19301b09-37d7-4ecb-9fff-7fdfc88482a7",
+      "debitor" : {
+        "name" : "Max Muster",
+        "iban" : "LI08088110102720K000E",
+        "bic" : "BFRILI22XXX",
+        "creditInstitution" : "Bank Frick AG"
+      },
+      "creditor" : {
+        "name" : "Satoshi Nakamoto",
+        "iban" : "LT100101101010010101",
+        "bic" : "REVOLT21XXX",
+        "creditInstitution" : "REVOLUT PAYMENTS UAB"
+      }
+    }
+  ]
+}
+```
+
 Get the list of payment orders based on the search parameters. The user also requires corresponding read privileges for the customer account.
 
 If a combination of filter parameters are applied, only orders that match all of the conditions are returned.
+
+Use `GET /v2/transactions/{orderId}` to get one payment order by its orderId.
+
+**SWIFT gpi reference**
+
+For SWIFT payments, the response contains `swiftGpiE2eId`. This is the SWIFT gpi end-to-end reference (UETR). Use it to track the payment with the SWIFT gpi tracker. Both `GET /v2/transactions` and `GET /v2/transactions/{orderId}` return this field.
 
 **Request Parameters**
 
