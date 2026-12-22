@@ -252,9 +252,9 @@ If a combination of filter parameters are applied, only orders that match all of
 
 Use `GET /v2/transactions/{orderId}` to get one payment order by its orderId.
 
-**SWIFT gpi reference**
+**Swift GPI reference**
 
-For SWIFT payments, the response contains `swiftGpiE2eId`. This is the SWIFT gpi end-to-end reference (UETR). Use it to track the payment with the SWIFT gpi tracker. Both `GET /v2/transactions` and `GET /v2/transactions/{orderId}` return this field.
+For SWIFT payments, the response contains `swiftGpiE2eId`. This is the Swift GPI end-to-end reference (UETR). Use it to track the payment with the Swift GPI tracker. Both `GET /v2/transactions` and `GET /v2/transactions/{orderId}` return this field.
 
 **Request Parameters**
 
