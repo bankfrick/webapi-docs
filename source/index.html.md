@@ -73,12 +73,15 @@ If you subsequently have an active Bank Frick account, you can start webAPI with
 
 Currently 3 environments are available
 
-  * Production: <a href="https://olb.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olb.bankfrick.li</a>
-  * Test: <a href="https://olbtest.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olbtest.bankfrick.li</a>
-  * Sandbox: <a href="https://olbsandbox.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://olbsandbox.bankfrick.li</a> (*Note: The data in the sandbox environment is anonymized.*)
+  * Production: <a href="https://onlinebanking.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebanking.bankfrick.li</a>
+  * Test: <a href="https://onlinebankingtest.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebankingtest.bankfrick.li</a>
+  * Sandbox: <a href="https://onlinebankingsandbox.bankfrick.li/" target="_blank" rel="noopener noreferrer">https://onlinebankingsandbox.bankfrick.li</a> (*Note: The data in the sandbox environment is anonymized.*)
 
-The API is available under the following path:<br>
-BaseURL = \<Environment URL\>/webapi/
+The API is available under the following base URLs:
+
+  * Production: `https://olb.bankfrick.li/webapi/v2`
+  * Test: `https://olbtest.bankfrick.li/webapi/v2`
+  * Sandbox: `https://olbsandbox.bankfrick.li/webapi/v2`
 
 Schemes: https
 
